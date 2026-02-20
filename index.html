@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Humanizer Agent</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        .panel {
+            background-color: var(--surface);
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        h2 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.25rem;
+        }
+        textarea {
+            width: 100%;
+            height: 250px;
+            background-color: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 0.25rem;
+            padding: 0.75rem;
+            font-family: inherit;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.25rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        button:disabled {
+            background-color: var(--border);
+            cursor: not-allowed;
+        }
+        #terminal {
+            background-color: #000;
+            color: #10b981;
+            font-family: monospace;
+            padding: 1rem;
+            border-radius: 0.25rem;
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.875rem;
+            font-weight: bold;
+            background-color: var(--border);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="panel">
+            <h2>1. Input AI Draft</h2>
+            <p style="font-size: 0.9rem; color: #94a3b8; margin-top: -10px;">Paste your AI-generated text here.</p>
+            <textarea id="draftInput">Furthermore, the transition to renewable energy is a crucial tapestry of modern infrastructure. Delving into the data, we can see it is a testament to human ingenuity. Moreover, solar panels provide excellent efficiency...</textarea>
+            
+            <button id="runBtn" onclick="startAgentLoop()">Start Humanizer Loop</button>
+        </div>
+
+        <div class="panel">
+            <h2>2. Agentic Loop Execution</h2>
+            <div id="terminal">System Ready. Waiting for input...<br></div>
+            
+            <h2 style="margin-top: 1rem;">3. Final Humanized Output</h2>
+            <div class="status-badge" id="scoreBadge">Current Score: Pending</div>
+            <textarea id="finalOutput" readonly placeholder="The rewritten text will appear here..."></textarea>
+        </div>
+    </div>
+
+    <script>
+        const terminal = document.getElementById('terminal');
+        const runBtn = document.getElementById('runBtn');
+        const finalOutput = document.getElementById('finalOutput');
+        const scoreBadge = document.getElementById('scoreBadge');
+
+        function log(message, color = "#10b981") {
+            terminal.innerHTML += `<span style="color: ${color}">> ${message}</span><br>`;
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        // --- MOCK API FUNCTIONS (Replace these with your real backend calls later) ---
+        
+        // Simulates calling GPTZero/ZeroGPT
+        async function checkAIScore(text, iteration) {
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    // Artificially lower the score each iteration for the demo
+                    const mockScores = [0.85, 0.42, 0.12]; 
+                    resolve(mockScores[iteration - 1] || 0.05);
+                }, 1500); // 1.5 second simulated API delay
+            });
+        }
+
+        // Simulates calling Gemini/Claude with the Skill Rules
+        async function rewriteText(text, iteration) {
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    if (iteration === 1) {
+                        resolve("Also, moving to renewable energy is a big part of updating our power grid. Looking at the numbers, it shows how smart engineers can be. Plus, solar panels are getting really efficient...");
+                    } else {
+                        resolve("Updating our power grid relies heavily on renewable energy. The numbers prove that engineers are figuring this out. Solar panels, for example, are incredibly efficient now...");
+                    }
+                }, 2500); // 2.5 second simulated LLM generation delay
+            });
+        }
+
+        // --- THE AGENTIC LOOP ORCHESTRATOR ---
+        
+        async function startAgentLoop() {
+            let currentText = document.getElementById('draftInput').value;
+            if (!currentText.trim()) return alert("Please enter some text first.");
+
+            runBtn.disabled = true;
+            terminal.innerHTML = '';
+            finalOutput.value = '';
+            scoreBadge.innerText = "Running...";
+            scoreBadge.style.backgroundColor = "var(--warning)";
+
+            log("Initializing Humanizer Agent...", "#3b82f6");
+            log("Loading SKILL rules...", "#3b82f6");
+
+            const MAX_LOOPS = 5;
+            const TARGET_SCORE = 0.15;
+
+            for (let i = 1; i <= MAX_LOOPS; i++) {
+                log(`\n--- ITERATION ${i} ---`, "#f8fafc");
+                
+                // 1. Detect
+                log("Pinging detection API...");
+                let score = await checkAIScore(currentText, i);
+                let scorePercent = (score * 100).toFixed(0);
+                
+                // 2. Evaluate
+                if (score <= TARGET_SCORE) {
+                    log(`SUCCESS: Score is ${scorePercent}% (Below 15% threshold).`, "#10b981");
+                    scoreBadge.innerText = `Final Score: ${scorePercent}% AI`;
+                    scoreBadge.style.backgroundColor = "var(--success)";
+                    finalOutput.value = currentText;
+                    break;
+                } else {
+                    log(`Score too high: ${scorePercent}% AI detected.`, "#f59e0b");
+                }
+
+                if (i === MAX_LOOPS) {
+                    log("MAX ITERATIONS REACHED. Halting to prevent infinite loop.", "#ef4444");
+                    scoreBadge.innerText = `Failed: Stuck at ${scorePercent}% AI`;
+                    scoreBadge.style.backgroundColor = "#ef4444";
+                    finalOutput.value = currentText;
+                    break;
+                }
+
+                // 3. Rewrite
+                log("Applying rewriting skills to reduce AI footprint...");
+                currentText = await rewriteText(currentText, i);
+                log("Draft successfully updated.");
+            }
+
+            log("\nLoop terminated.", "#3b82f6");
+            runBtn.disabled = false;
+        }
+    </script>
+</body>
+</html>
